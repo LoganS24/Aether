@@ -1,0 +1,93 @@
+var x = 10;
+if (x > 5) {
+    print "PASS: Basic if";
+} else {
+    print "FAIL: Basic if";
+}
+
+// Dangling else test (else should bind to inner if)
+var a = true;
+var b = false;
+if (a) {
+    if (b) {
+        print "FAIL: Inner if";
+    } else {
+        print "PASS: Dangling else bound to inner if";
+    }
+}
+
+// Else-if chain
+var score = 85;
+if (score >= 90) {
+    print "Grade: A";
+} else if (score >= 80) {
+    print "PASS: Grade B (else-if)";
+} else {
+    print "Grade: C";
+}
+
+// Truthiness with numbers (non-zero = true, 0 = false)
+if (1 and "hello") {
+    print "PASS: Logical AND truthy";
+}
+
+if (0 or 42) {
+    print "PASS: Logical OR truthy";
+}
+
+// Short-circuit return values
+print "Short-circuit OR (expect 'first'):";
+print "first" or "second";
+
+print "Short-circuit AND (expect 0):";
+print 0 and "never evaluated";
+
+// Short-circuit side-effect check (division by zero must NOT run)
+if (true or (1 / 0 == 0)) {
+    print "PASS: OR short-circuited before division by zero";
+}
+if (false and (1 / 0 == 0)) {
+    print "FAIL: AND did not short-circuit";
+} else {
+    print "PASS: AND short-circuited before division by zero";
+}
+
+print "--- While Loop Test (expect 1, 2, 4) ---";
+var count = 0;
+while (count < 10) {
+    count = count + 1;
+    if (count == 3) {
+        continue; // Skip printing 3
+    }
+    if (count == 5) {
+        break;    // Stop loop at 5
+    }
+    print count;
+}
+
+
+print "--- For Loop Test (expect 0, 1, 3) ---";
+for (var i = 0; i < 6; i = i + 1) {
+    if (i == 2) {
+        continue; // Increment i = i + 1 must still run!
+    }
+    if (i == 4) {
+        break;
+    }
+    print i;
+}
+
+print "--- Nested Loops with Break/Continue ---";
+for (var outer = 1; outer <= 2; outer = outer + 1) {
+    var inner = 0;
+    while (inner < 5) {
+        inner = inner + 1;
+        if (inner == 2) {
+            continue;
+        }
+        if (inner == 4) {
+            break; // Should only break inner while loop
+        }
+        print "Outer: " + outer + ", Inner: " + inner;
+    }
+}

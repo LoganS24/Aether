@@ -17,9 +17,61 @@ public class Evaluator {
     public Object evaluate(Object expr) {
         if (expr == null) return null;
 
+        if (expr instanceof BreakStatement) {
+            throw new BreakException();
+        }
+
+        if (expr instanceof ContinueStatement) {
+            throw new ContinueException();
+        }
+
         if (expr instanceof Block) {
             executeBlock(((Block) expr).declarations, new Environment(environment));
             return null;
+        }
+
+        if (expr instanceof IfStatement) {
+            IfStatement stmt = (IfStatement) expr;
+            if (isTruthy(evaluate(stmt.condition))) {
+                evaluate(stmt.thenBranch);
+            }
+            else if (stmt.elseBranch != null) {
+                evaluate(stmt.elseBranch);
+            }
+            return null;
+        }
+
+        if (expr instanceof WhileStatement) {
+            WhileStatement stmt = (WhileStatement) expr;
+            while (isTruthy(evaluate(stmt.condition))) {
+                try {
+                    evaluate(stmt.body);
+                } catch (BreakException e) {
+                    break;
+                } catch (ContinueException e) {
+                    // Continue to the next iteration
+                }
+
+                if (stmt.increment != null) {
+                    evaluate(stmt.increment);
+                }
+            }
+            return null;
+        }
+
+        if (expr instanceof Logical) {
+            Logical logical = (Logical) expr;
+            Object left = evaluate(logical.left);
+
+            //short circuit evaluation
+            if (logical.operator.getType() == TokenType.OR) {
+                if (isTruthy(left)) return left;
+            }
+            else { // TokenType.AND
+                if (!isTruthy(left)) return left;
+            }
+
+            return evaluate(logical.right);
         }
 
         if (expr instanceof PrintStatement) {
@@ -263,4 +315,14 @@ public class Evaluator {
             throw new RuntimeException("Failed to access field '" + fieldName + "' on " + target.getClass().getName(), e);
         }
     }
+
+    // custom exceptions for break and continue control flow
+    private static class BreakException extends RuntimeException {
+        BreakException() { super(null, null, false, false); }
+    }
+
+    private static class ContinueException extends RuntimeException {
+        ContinueException() { super(null, null, false, false); }
+    }
 }
+

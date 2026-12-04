@@ -33,6 +33,8 @@ public class aether {
         KEYWORDS.put("true", TokenType.TRUE);
         KEYWORDS.put("var", TokenType.VAR);
         KEYWORDS.put("while", TokenType.WHILE);
+        KEYWORDS.put("break", TokenType.BREAK);
+        KEYWORDS.put("continue", TokenType.CONTINUE);
     }
 
     // some private global variables to use during the scanning process to keep
@@ -42,6 +44,7 @@ public class aether {
     private int start = 0;
     private int current = 0;
     private int line = 1;
+    public static Environment globalEnvironment = new Environment();
 
     // constructor to initialize the scanner with the source code in the language
     public aether(String source) {

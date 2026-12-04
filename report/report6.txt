@@ -1,0 +1,202 @@
+Language Name: Aether
+Student Name: Logan Sourile
+CIS 343
+
+If and while statements: 
+    Braces design choice: For my language, I made the design 
+    choice to disallow any single statement lines in an if/while 
+    statement without the use of braces. In my code you
+    will see that every BNF has block as a required non-terminal
+    for the body to signify that every time the programmer uses A
+    control flow statement they need to use braces. I did this
+    because I think it makes for a cleaner looking code base and 
+    I always liked having that clear symbol of where an if/while
+    statement starts and ends in my code. 
+
+    Dangling Else problem: 
+    For my language, to solve the dangling else problem, we used 
+    solution 3 as discussed in class that attaches the else to 
+    the closest "if" statement as an ad-hoc solution. This 
+    helped keep the BNF simple and clean in my design and ensured
+    to lower any confusion in how that works. To me this design
+    choice just makes sense as it connects back to the blocks 
+    being mandatory for every if statement anyways as well. 
+
+    Code examples of if and while statements: 
+        IF: 
+            var x = 10;
+            if (x > 5) {
+                print "PASS: Basic if";
+            } 
+            else {
+                print "FAIL: Basic if";
+            }
+            Execution result:
+            Pass: Basic if
+
+        DANGLING ELSE:
+            // Dangling else test (else should bind to inner if)
+            var a = true;
+            var b = false;
+            if (a) {
+                if (b) {
+                    print "FAIL: Inner if";
+                } else {
+                    print "PASS: Dangling else bound to inner if";
+                }
+            }
+
+            Execution result:
+            PASS: Dangling else bound to inner if
+
+        WHILE: 
+            print "--- While Loop Test (expect 1, 2, 4) ---";
+            var count = 0;
+            while (count < 10) {
+                count = count + 1;
+                if (count == 3) {
+                    continue; // Skip printing 3
+                }
+                if (count == 5) {
+                    break;    // Stop loop at 5
+                }
+                print count;
+            }
+
+            Execution result:
+            1
+            2
+            4
+
+    Syntax errors include:
+        IF error: 
+            [line 2] Error at 'print': Expect '{' before 'if' body.
+        WHILE error:
+            [line 1] Error at 'x': Expect '(' after 'while'.
+
+for statements via desugaring:
+    Parse Code for the for loops:
+     // forStmt -> "for" "(" ( varDecl | exprStmt | ";" ) expression? ";" expression?
+    // ")" block ;
+    // desugared into: { initializer; while (condition) { body; increment; } }
+    private Object forStatement() {
+        consume(TokenType.LEFT_PAREN, "Expect '(' after 'for'.");
+
+        Object initializer;
+        if (match(TokenType.SEMICOLON)) {
+            initializer = null;
+        } 
+        else if (match(TokenType.VAR)) {
+            initializer = varDeclaration();
+        } 
+        else {
+            initializer = assignmentOrExpressionStatement();
+        }
+
+        Object condition = null;
+        if (!check(TokenType.SEMICOLON)) {
+            condition = expression();
+        }
+        consume(TokenType.SEMICOLON, "Expect ';' after loop condition.");
+
+        Object increment = null;
+        if (!check(TokenType.RIGHT_PAREN)) {
+            increment = expression();
+        }
+        consume(TokenType.RIGHT_PAREN, "Expect ')' after for clauses.");
+
+        try {
+            loopDepth++;
+            consume(TokenType.LEFT_BRACE, "Expect '{' before 'for' body.");
+            Object body = new Block(block());
+
+            if (condition == null) {
+                condition = new Literal("true");
+            }
+
+            // Pass increment into WhileStatement so 'continue' still triggers it
+            Object loop = new WhileStatement(condition, body, increment);
+
+            if (initializer != null) {
+                List<Object> outerBlock = new ArrayList<>();
+                outerBlock.add(initializer);
+                outerBlock.add(loop);
+                loop = new Block(outerBlock);
+            }
+
+            return loop;
+        } finally {
+            loopDepth--;
+        }
+    }
+
+    This desugaring process in my code is in a few steps
+    This code goes through and picks out the different parts
+    of the for loop like the condition, initializer, and the
+    increment parts and stores them. The code then takes these
+    and makes a new AST node of the while loop kind, this 
+    is because a for loop can just be made into a while loop
+    by a little bit of restructuring. We also have a couple 
+    parts that are added for the later talked about "break" and
+    "continue" statements I added. We have this variable called
+    "loopDepth" that helps track the loop usage in the code so
+    we can ensure that "break" and "continue" are not being used
+    outside of the loop statements. 
+
+    code example of FOR statement:
+        print "--- For Loop Test (expect 0, 1, 3) ---";
+        for (var i = 0; i < 6; i = i + 1) {
+            if (i == 2) {
+                continue; // Increment i = i + 1 must still run!
+            }
+            if (i == 4) {
+                break;
+            }
+            print i;
+        }
+
+        Execution result:
+        0
+        1
+        3
+
+    Syntax error for FOR statements:
+        [line 1] Error at 'i': Expect ';' after variable declaration.
+
+Logical Operators:
+    Example expression of the implemented and/or Operators
+    var x = false;
+    var y = true;
+    var z = true;
+
+    if (x and y or z) {
+        print "Success!";
+    }
+
+    ==> the x and y is short circuit evaluated to false since
+    x is false, then it does false or z and since z is true,
+    the whole statement gets evaluated to true. So it prints out
+    "Success!"
+
+Extra Credit Break & Continue statements:
+    In my program I decided to implement the break and continue
+    statements as well. I had to register these keywords into my
+    TokenType class as well as register them in my Aether.java 
+    Keywords list. This addition, as mentioned before, made me 
+    include new errors that were thrown if a user tried to use
+    these statements outside of a loop. So we added a loopDepth
+    variable that is default set to 0 so if it is still at 0 
+    that means we are outside of a loop and we need to throw 
+    an error. These errors were custom errors made from an 
+    extension of the native RuntimeException class in java.
+    We had to create an optional part to the whileStatement class
+    as well to make sure we add an increment option to clarify 
+    what loop is what when we desugar a for loop. This 
+    interpretation of the break/continue statements were very 
+    easy as all we needed to do was add a try/catch block to catch 
+    if a break/continue statement was found in our loop. 
+    Some examples of the break/continue statements were used 
+    above in the for/while loop examples. 
+
+
+
